@@ -1,0 +1,39 @@
+name: Profile checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check profile documents and local assets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess, xml.etree.ElementTree as ET
+          root = Path.cwd()
+          files = [Path(s) for s in subprocess.check_output(['git','ls-files','-z']).decode().split(chr(0)) if s]
+          for p in files:
+              assert not p.is_symlink() and p.resolve().is_relative_to(root), p
+              assert p.stat().st_size < 512000, p
+              if p.suffix == '.svg':
+                  tree = ET.parse(p)
+                  for el in tree.iter():
+                      assert el.tag.split('}')[-1] not in ('script', 'foreignObject'), p
+                      assert not any(k.lower().startswith('on') for k in el.attrib), p
+              if p.suffix == '.md':
+                  for ref in re.findall(r'(?:src(?:set)?="|\]\()([^" )]+)', p.read_text()):
+                      if ref.startswith(('https://','#')): continue
+                      target = (p.parent / ref.split('#')[0]).resolve()
+                      assert target.is_relative_to(root) and target.is_file(), (p, ref)
+          profile = Path('profile/README.md')
+          assert profile.read_text().strip(), profile
+          PY

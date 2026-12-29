@@ -1,0 +1,22 @@
+name: Product or accessibility feedback
+description: Tell us about a learning task or an accessibility barrier.
+body:
+  - type: markdown
+    attributes:
+      value: Use fictional examples. Omit names, account details, private course material and vulnerability details.
+  - type: textarea
+    id: task
+    attributes:
+      label: What were you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happened, and what would have helped?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, device and input method (optional)
